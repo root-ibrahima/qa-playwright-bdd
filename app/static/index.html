@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Suivi d'anomalies</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #1c2b3e; }
+    label { display: block; margin-top: 12px; }
+    input, select { width: 100%; padding: 8px; box-sizing: border-box; font: inherit; }
+    button { margin-top: 16px; padding: 8px 20px; font: inherit; color: #fff; background: #1c2b3e; border: 0; border-radius: 6px; }
+    [role=alert] { color: #b3261e; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <main id="connexion">
+    <h1>Connexion</h1>
+    <form>
+      <label>Email <input name="email" type="email" required></label>
+      <label>Mot de passe <input name="mot_de_passe" type="password" required></label>
+      <button>Se connecter</button>
+    </form>
+    <p role="alert"></p>
+  </main>
+
+  <main id="anomalies" hidden>
+    <h1>Anomalies</h1>
+    <form>
+      <label>Titre <input name="titre"></label>
+      <label>Gravité
+        <select name="gravite">
+          <option>mineure</option><option>majeure</option><option>bloquante</option>
+        </select>
+      </label>
+      <button>Déclarer</button>
+    </form>
+    <p role="alert"></p>
+    <ul aria-label="Liste des anomalies"></ul>
+  </main>
+
+  <script>
+    let jeton = "";
+
+    async function envoyer(url, formulaire) {
+      const reponse = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton}` },
+        body: JSON.stringify(Object.fromEntries(new FormData(formulaire))),
+      });
+      return { ok: reponse.ok, donnees: await reponse.json() };
+    }
+
+    function brancher(section, url, succes) {
+      const formulaire = section.querySelector("form");
+      const alerte = section.querySelector("[role=alert]");
+      formulaire.addEventListener("submit", async (evenement) => {
+        evenement.preventDefault();
+        const { ok, donnees } = await envoyer(url, formulaire);
+        alerte.textContent = ok ? "" : donnees.erreur;
+        if (ok) succes(donnees, formulaire);
+      });
+    }
+
+    const connexion = document.querySelector("#connexion");
+    const anomalies = document.querySelector("#anomalies");
+
+    brancher(connexion, "/api/connexion", (donnees) => {
+      jeton = donnees.jeton;
+      connexion.hidden = true;
+      anomalies.hidden = false;
+    });
+
+    brancher(anomalies, "/api/anomalies", (anomalie, formulaire) => {
+      const ligne = document.createElement("li");
+      // textContent, et non innerHTML : le titre saisi n'est jamais exécuté.
+      ligne.textContent = `#${anomalie.id} ${anomalie.titre} (${anomalie.gravite})`;
+      anomalies.querySelector("ul").append(ligne);
+      formulaire.reset();
+    });
+  </script>
+</body>
+</html>

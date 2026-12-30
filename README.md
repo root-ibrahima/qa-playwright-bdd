@@ -61,4 +61,3 @@ tests/conftest.py     fixtures partagées
 - **Sélecteurs :** par rôle et par libellé, comme un utilisateur, plutôt que par classe CSS.
 - **Attentes :** `expect` attend automatiquement le bon état, donc aucun `sleep`.
 - **CI :** contrôle du code avec Ruff, tests, puis publication du rapport à chaque push et pull request.
-# qa-playwright-bdd
